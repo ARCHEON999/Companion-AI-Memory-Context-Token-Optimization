@@ -1,5 +1,7 @@
 # Prompt usage
 
+The [DSH plugin](../docs/dsh-plugin.en.md) includes a [compact instruction](../dsh-plugin/lib/window.js) that treats historical quotes as data and separates hypotheses from past events. There is no need to paste these longer templates into DSH. They remain available for other integrations.
+
 These templates accompany the [design](../docs/design.en.md). They describe model behavior; persistence, authorization, selection, and token limits require host code. This package does not register retrieval tools or modify Coopanion configuration.
 
 | Template | Where to use it | Purpose |

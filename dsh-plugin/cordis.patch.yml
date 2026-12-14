@@ -1,0 +1,3 @@
+- insert:
+    - id: archeon-companion-memory
+      name: '@archeon999/dsh-companion-memory'

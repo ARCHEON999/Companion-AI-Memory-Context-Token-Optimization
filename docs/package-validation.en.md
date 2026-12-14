@@ -1,4 +1,39 @@
-# Package Validation Record
+# Plugin tests and document checks
+
+## 2026-12-14 · v0.5 DSH text plugin
+
+Tested with the DeepSeek Harness desktop distribution `0.2.2-rc.5` on macOS arm64 with Node 24. The [package](../dist/archeon999-dsh-companion-memory-0.5.0.tgz) was installed offline in a disposable profile. DSH restarted between turns and ran its real command registry, session, compaction and DeepSeek request serializer. A loopback endpoint supplied fixed synthetic replies. No personal conversations, real credentials or online inference were used.
+
+**Results**　All [18 local tests](../tests/memory.test.mjs) passed. The [host test](../tests/dsh-smoke.mjs) checked restarts, Xi’an recall in a second chat, role isolation, deduplication, emotional recall and cooldown, deletion, turning off, excluding reasoning blocks, and normal tools and log behavior in unrelated sessions. Desktop UI, other versions, long-term user experience and live model wording are unverified.
+
+### Twelve-turn comparison
+
+A retained ordinary history without activating companion mode. B used the plugin. Both arms had tools and automatic titles turned off, the same 12 synthetic Chinese inputs containing repeated sentences, and identical fixed replies. The first message mentioned a red stamp. Counts sum UTF-8 bytes in compact JSON across those twelve requests.
+
+|  | A | B |
+| --- | ---: | ---: |
+| `messages` | 45,238 | 27,996 |
+| `system + messages + tools` | 63,142 | 33,492 |
+| JSON | 181,158 | 106,572 |
+
+Message bytes fell about **38.1%**. Including system text and tool definitions, the model input fields were **47.0%** smaller. This includes removing descriptions of disabled tools. In turn 12, messages alone fell from 6,130 to 2,266 bytes. A separate thirteenth prompt asking about the stamp bought in Xi’an retrieved its color.
+
+Messages alone grew from 1,143 to 1,252 bytes in turn one. The first prototype increased cumulative request size by about 6.6%. DSH included a separate session log and retained guidance for disabled tools. The final plugin uses the Host exclusion service for participating sessions and shadows four obsolete sections there. The full JSON includes model-hidden metadata such as logs and package inventory. Results vary with language, repetition, history, local paths and host version. **Tokens, caching, price, latency and recall quality were not measured.**
+
+### Reproduce
+
+Run from the repository root on Node 24. The host test requires `dsh` on PATH, local loopback and offline local-bundle support. It uses and cleans up a separate temporary profile. The default installs the source folder. To test the archive, set `DSH_TEST_BUNDLE` to its absolute path. Set `DSH_BIN` to choose another DSH executable.
+
+```sh
+node --test tests/memory.test.mjs
+node tests/dsh-smoke.mjs --compare
+```
+
+Package SHA-256 is `2effe9a947eb4624126bc4dc7bef34c0721a829149ffad1f5e2bc02e9265949e`.
+
+Earlier checks follow. The 90 design scenarios are separate from this test suite.
+
+## Historical validation records
 
 Checked on 2026-10-25. This record covers consistency of the design, prompts, and synthetic examples. Coopanion was not run.
 

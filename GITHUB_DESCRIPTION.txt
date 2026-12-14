@@ -1,1 +1,1 @@
-陪伴 AI 的冷热记忆方案：近期细节、性格与相处状态留在上下文，旧事渐进冷存，用户给线索再找回。完整原话保留，欢迎测试。 / Hot/cold memory and personality continuity for AI companions.
+陪伴 AI 记忆优化，带 DeepSeek Harness 本地插件。记住相处习惯，旧事按线索找，不用每次重读所有聊天。 / Local companion memory for DeepSeek Harness.

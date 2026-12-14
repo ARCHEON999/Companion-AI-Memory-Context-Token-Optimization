@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Companion memory",
+    "description": "Run /companion on in a new chat. Keeps local memories and disables tools only in opted-in text chats. Proactive recall is off by default."
+  }
+}

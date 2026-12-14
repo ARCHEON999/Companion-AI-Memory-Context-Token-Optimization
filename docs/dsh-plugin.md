@@ -1,10 +1,49 @@
-# 做成 DeepSeek Harness 记忆插件
+# DeepSeek Harness 陪伴记忆插件 v0.5
 
-**English: [DSH memory plugin plan](dsh-plugin.en.md)**
+[English](dsh-plugin.en.md) · [下载安装包](https://github.com/ARCHEON999/Companion-AI-Memory-Context-Token-Optimization/raw/refs/heads/main/dist/archeon999-dsh-companion-memory-0.5.0.tgz) · [全部命令](../dsh-plugin/README.md) · [测试记录](package-validation.md)
 
-可以做。这里说的是 **DeepSeek Harness（DSH）**，目标是让使用它的本地陪伴角色接得住昨天的聊天：性格和近期细节放在手边，旧事存好，需要时少量找回来。
+想试试看她隔天还认不认识你，可以从一件小事开始。
 
-**现在完成的是接入调查和方案，仓库还没有可安装的 DSH 插件。** 没有修改或安装到用户的 DSH，也没有跑过真实对话测试。把提示词粘进去，不能代替存储、检索和实际请求预算。
+1. 在 DeepSeek Harness 打开「插件 → 添加插件」，填入下载的 `.tgz` 绝对路径，安装后选择「立即启用」。也能选解压后的 `dsh-plugin` 目录。用目录安装时请保留这个目录。若显示需要重启，重启后再继续。
+2. 新建**空白对话**，单独发送 `/companion on 小鱼`。等命令提示已开启。若没有这个命令，先检查插件是否启用，别直接贴入私人聊天。
+3. 可以发 `/companion persona 嘴硬心软，平时爱逗我` 和 `/companion pin 我难过时先陪我坐一会儿`，每次发一条。
+4. 告诉她“我在西安大雁塔边买过红色邮票”。等回复完成，发 `/companion list 西安` 检查原话。
+5. 换一个空白对话，再发 `/companion on 小鱼`，然后问“还记得当年在西安那次吗？”如果还有一次在老城区的记录，她可以先问是哪次。回复用词由模型决定。
+
+配置过的对话重开时会自动接续。新对话需要手动开启，同名空间共用记忆，省略名称使用 `main`。另一个角色请换个名字。插件没有独立的桌宠形象，不接管其他会话，也不替 DeepSeek 网页、手机 App 或 Coopanion 安装功能。
+
+## 她会主动问吗
+
+默认等你提。单独发 `/companion proactive on` 后，如果你曾经说过“加班到半夜，好累”，以后再说“好累”，插件可以把那条经历标成 **ask**，建议轻问一句。若工作和备考两种解释都有，或者今天已经说了原因，就不猜。识别到“不想聊”一类拒绝时，这轮不带旧话，成功结束后会关掉同空间里的主动开关，并把匹配的事件改成按需回忆。随时可以发 `/companion proactive off`。
+
+- **use** 表示有较明确的旧线索，可以顺着聊。**ask** 表示可能要确认。**silent** 表示没有主动提供候选。模型可以选择不提，最终说法没有质量保证。
+- 主动回忆只尝试工作、学习、出行这些有明确共现线索的场景。每个空间同类情绪 24 小时最多尝试一次。用户自己问起不受冷却时间限制。
+- 猜想单独存，带来源，最长 7 天。开启主动模式时，新完成的对话可以触发本地规则，每天最多生成两条，至少间隔 6 小时。没有计时唤醒、额外模型或外部向量服务。DSH 自己的会话标题等功能可能另发请求。
+
+## 每轮具体做了什么
+
+1. `/companion on` 只绑定新会话。插件为该会话关闭工具，去掉对应的四段工具说明。原有系统身份与其他提示保留。每次只支持一条真实用户文字消息，遇到工具链、附件或不认识的历史结构就停止处理。
+2. [存储](../dsh-plugin/lib/store.js)只在正常完成后收录用户原话和可见回复。用会话和消息 ID 去重。提问与助手回答不当作用户经历，重复原话每天最多算三次，按北京时间计。中断、失败、明显含凭据或要求别保存的内容跳过。规则检测会有漏判。
+3. [检索](../dsh-plugin/lib/search.js)用本机分词、相邻汉字和 SQLite 倒排索引。可直接说地点和物品。要精确分类，可在陈述和查询里用同样的标签，如 `#地点:西安 #人物:小安 #物品:相机 #话题:摄影 #类型:旅行 #时间:春季`。多个标签取交集。明确的年份按原话里的年份筛选。没有写事件时间时，存入日期只表示陈述日。
+4. [排序](../dsh-plugin/lib/plan.js)只给少量候选算分。热区先看近 14 天最多 64 个候选，按词面相似、新近度、重复次数和未完线索选取。一般 3 天后缩成短摘录，低频事件 7 天后退出，频繁重复的最多保留 14 天。冷查先按线索匹配，再在最多 64 条命中中排序，年代不扣分。最多带回 3 条，不够不凑。分词、重复判定和情绪都是启发式规则，不能保证识别同义改写或所有时间地点。
+5. [对话窗口](../dsh-plugin/lib/window.js)通过 DSH 会话压缩事件替换上一份记忆和超额前文。原始会话事件仍在。最多保留 6 组完整的近期问答，超出 72 小时退出窗口。遇到推理块只摘录最近可见问答。记忆块与近期窗口分开限长，分别最多 1,600 和 2,000 个 UTF-8 字节。记忆块内部固定偏好 160，角色与状态、近期细节、话题事实各 320，召回 480。角色底色和固定习惯由你指定，近期情绪信号逐渐变淡，不让 AI 靠自我猜测改写性格。
+
+## 本地数据与删除
+
+只建议一人使用自己的 DSH 配置。数据库在该配置目录下的 `companion-memory/memory.sqlite`，**明文保存**。空间名用来区分角色，任何能操作同一配置的人都能打开同名空间。其他有文件权限的程序仍能读取本地文件。模型会收到本轮输入、近期窗口和选中的记忆。
+
+用 `/companion list 关键词` 查编号。用 `only 7`、`correct 7 新说法`、`forget 7` 时，前面都加 `/companion`。更正和删除会连带处理相同原话、索引和猜想，阻止旧问答窗口再次带回原文。改写过的其他记录仍需检查。要清空整个空间，用 `/companion clear CONFIRM`。
+
+**卸载前请注意**　DSH 还会单独写会话日志，包括命令结果。插件加载时，通过 `sessionLogDeepSeek.registerExclusion` 排除已开启过的会话，防止额外的 `dsh_session_log` 字段带走日志。执行 `/companion off` 后，该会话 ID 仍保留在排除表中。停用或卸载整个插件后，这层排除会失效。若不希望 DSH 补传旧日志，请先检查「设置 → 通用 → 使用官方模型 API 时上传会话日志（Upload Session Log when using the official model API）」。插件不会改全局设置，也无法清除 DSH 日志、备份或已发送的数据。结束陪伴后请用新对话处理工作。
+
+## 适用版本
+
+2026-12-14 在 macOS 版 DSH 桌面包 `0.2.2-rc.5` 的隔离 headless 配置里离线安装测试。需要 Node 24 的 `node:sqlite`、Host 命令、会话、投影、工具和日志排除服务。用本地模拟端点检查了实际请求。没有使用真实账号、付费模型或人工桌宠体验。其他版本和桌面按钮操作未验证。
+
+<details>
+<summary>2026-10-30 的 v0.4 接口调研与完整设计目标（历史记录）</summary>
+
+下面的“待实现”指当时的状态。当前实现和限制以上文为准。
 
 ## 查到了什么
 
@@ -83,3 +122,5 @@
 - [Agent](https://github.com/deepseek-ai/deepseek-harness/blob/ce7073d51254c26cd63b22a60835b8f948deb447/packages/core/agent/README.md) 与 [LLM](https://github.com/deepseek-ai/deepseek-harness/blob/ce7073d51254c26cd63b22a60835b8f948deb447/packages/llm/llm/README.md)：入站消息、生命周期与冻结的模型请求。
 - [Compaction](https://github.com/deepseek-ai/deepseek-harness/blob/ce7073d51254c26cd63b22a60835b8f948deb447/packages/compaction/compaction/README.md)：旧历史摘要替换及原日志保留。
 - [Storage](https://github.com/deepseek-ai/deepseek-harness/blob/ce7073d51254c26cd63b22a60835b8f948deb447/packages/storage/storage/README.md)、[Tools](https://github.com/deepseek-ai/deepseek-harness/blob/ce7073d51254c26cd63b22a60835b8f948deb447/packages/core/tools/README.md)、[Session projection](https://github.com/deepseek-ai/deepseek-harness/blob/ce7073d51254c26cd63b22a60835b8f948deb447/packages/session/session-projection/README.md)：持久数据、工具权限与会话增量状态。
+
+</details>

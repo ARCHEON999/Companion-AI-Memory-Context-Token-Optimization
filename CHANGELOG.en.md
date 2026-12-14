@@ -2,6 +2,14 @@
 
 **中文：[更新说明](CHANGELOG.md)**
 
+## 2026-12-14 · v0.5 Try it in DeepSeek Harness
+
+- [Install](docs/dsh-plugin.en.md) and send `/companion on Fish` in a new chat. The same name restores memories while work chats stay separate.
+- Replace stale memory snapshots, keep a short conversation window, use indexed cue recall and reserve space for style and habits.
+- Add opt-in associations, gentle questions or silence, source-linked hypotheses, corrections and deletion. No background model calls from this plugin.
+- Fixed a false “no match” after deduplication against recent chat. Removed stale disabled-tool instructions and excluded participating sessions from additional log upload through the Host service.
+- [Test results](docs/package-validation.en.md) separate message, model-input and full-request bytes. Real bills and companionship quality remain unmeasured.
+
 ## 2026-10-30 · v0.4 Remembering on her own, and knowing when to stay quiet
 
 This update aims to go beyond waiting for an explicit memory question and respond to “I'm exhausted today.” Past overtime does not establish today's cause. After remembering, she still needs to choose whether to ask gently or leave it unsaid.

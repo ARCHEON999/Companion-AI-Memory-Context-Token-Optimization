@@ -1,10 +1,49 @@
-# A memory plugin for DeepSeek Harness
+# DeepSeek Harness companion memory v0.5
 
-**中文：[DSH 记忆插件接入说明](dsh-plugin.md)**
+[中文](dsh-plugin.md) · [Download](https://github.com/ARCHEON999/Companion-AI-Memory-Context-Token-Optimization/raw/refs/heads/main/dist/archeon999-dsh-companion-memory-0.5.0.tgz) · [Commands](../dsh-plugin/README.md) · [Test report](package-validation.en.md)
 
-Yes, this can be built for **DeepSeek Harness (DSH)**. The goal is for a local companion using DSH to pick up yesterday's conversation: keep its character and recent details close, store older experiences, and bring back only what matters.
+Try it with a small detail you can check yourself.
 
-**This repository currently contains an integration investigation and a plan, not an installable DSH plugin.** Nothing has been installed in or changed in the user's DSH, and no real conversation trial has run. Pasting prompts cannot replace storage, retrieval, or request budgeting.
+1. In DeepSeek Harness open **Plugins → Add plugin**, enter the absolute path of the downloaded `.tgz`, install and choose **Enable now**. You can also use the extracted `dsh-plugin` folder. Keep a linked folder in place. Restart if prompted.
+2. In a **new blank chat** send `/companion on Fish` on its own. Wait for confirmation. If the command is missing, check activation before sharing personal text.
+3. Optionally send `/companion persona Warm, playful and a little stubborn` and `/companion pin Listen first when I am upset` separately.
+4. Say “I bought a red stamp near the Giant Wild Goose Pagoda in Xi’an.” Wait for a reply and check `/companion list stamp`.
+5. In another blank chat send `/companion on Fish`, then ask “Do you remember that time in Xi’an?” With two visits on record it may ask which one you mean. Your model chooses the wording.
+
+Reopening an enabled chat restores the binding. New chats require activation. A shared name shares memories. The default is `main`. Use a different name for another companion. This text plugin includes no avatar. It leaves other conversations alone and does not install into the DeepSeek website, phone app or Coopanion.
+
+## Will it bring things up?
+
+By default it waits for a cue. Enable `/companion proactive on` and tell it “I worked overtime and felt exhausted.” A future “I'm tired” may prompt a tentative question. With competing explanations or a current cause it holds back. A recognized refusal such as “don't mention overtime” suppresses retrieval now. On successful completion it switches off proactive mode across that space and makes matching events cue-only. Use `/companion proactive off` any time.
+
+- **use** allows a clear match. **ask** suggests a gentle check. **silent** offers no proactive candidate. The model can always leave the topic alone. Wording and judgment depend on the model.
+- Local rules recognize a small set of work, study and travel associations. Each emotion allows one proactive attempt per space per 24 hours. Explicit requests bypass that cooldown.
+- Hypotheses have a separate table, a source and a seven-day expiry. In proactive mode a completed turn can produce a local reflection, at most twice a day and six hours apart. No timers, extra model calls or remote embeddings. DSH features such as title generation may make their own calls.
+
+## How each turn works
+
+1. The command binds a fresh session. Tool access is disabled there and four corresponding tool instruction sections are hidden. Host identity and other instructions remain. Each step accepts one human text message. Tools, attachments and unfamiliar history formats are unsupported and stop processing.
+2. [Storage](../dsh-plugin/lib/store.js) indexes user text and visible replies only after successful completion. Session and message IDs prevent retries from adding duplicate entries. Questions and assistant responses cannot become user facts. Identical statements contribute up to three mentions per Beijing day. Interrupted turns, obvious credentials and recognized no-save requests are skipped. Pattern detection is fallible.
+3. [Search](../dsh-plugin/lib/search.js) uses local segmentation, adjacent Chinese characters and an inverted SQLite index. Use ordinary words or supply matching tags in both statement and query for precise filtering, e.g. `#place:Xian #person:Li #item:camera #topic:photography #type:trip #time:spring`. Tags intersect. Explicit years filter event years. The recorded date alone only indicates when the user spoke.
+4. [Ranking](../dsh-plugin/lib/plan.js) considers up to 64 hot candidates from the past 14 days. It combines lexical overlap, recency, repetition and signs of unfinished business. Details usually shorten after three days and cool after seven, or up to fourteen for repeated statements. Cold matching uses the index first, then ranks up to 64 hits without penalizing age. At most three return. These heuristics can miss paraphrases, dates, places or emotional nuance.
+5. The [window](../dsh-plugin/lib/window.js) uses DSH compaction events to replace the last memory prefix and excess history while retaining the original session log. It keeps up to six complete pairs from the last 72 hours. For a reply with reasoning, only a visible-text excerpt of the latest pair may return. The memory and recent-history allowances are 1,600 and 2,000 UTF-8 bytes respectively. Pins get 160, state, recent details and topical facts get 320 each, and recall gets 480. You control the persona and pinned habits. Mood signals fade gradually and hypotheses cannot rewrite the persona.
+
+## Storage and deletion
+
+Use a single-user profile. The database at `companion-memory/memory.sqlite` under that profile is **unencrypted**. Anyone controlling this profile can access its named spaces. Other applications with file access can still read it. Your model receives the current message, the retained window and selected memories.
+
+Find IDs with `/companion list keyword`. Use `/companion only 7`, `/companion correct 7 <new statement>` or `/companion forget 7`. Corrections and deletion also handle identical copies, indexes and hypotheses, and invalidate older retained exchanges. Review paraphrased entries separately. `/companion clear CONFIRM` clears the entire named space.
+
+**Before uninstalling**　DSH has its own session log including command results. While loaded, the plugin uses `sessionLogDeepSeek.registerExclusion` to exclude participating session IDs from the extra `dsh_session_log` upload. The exclusion survives `/companion off` using a retained ID. Unloading or removing the plugin ends the exclusion. To prevent a backlog upload, check **Settings → General → Upload Session Log when using the official model API** first. Global settings are untouched. Plugin deletion cannot erase DSH logs, backups or data already sent. Use a new chat for work.
+
+## Compatibility
+
+Tested 2026-12-14 with the macOS DSH desktop distribution `0.2.2-rc.5` in an isolated headless profile. Requires Node 24 with `node:sqlite`, Host commands, session, projection, tools and session-log exclusion services. Actual serialized requests were captured at a local simulated endpoint. No paid API, personal account or human companionship testing. Other versions and the graphical installation flow are unverified.
+
+<details>
+<summary>Historical v0.4 integration review and broader targets from 2026-10-30</summary>
+
+The earlier implementation status below is historical. Use the guide above for the current feature set.
 
 ## What was checked
 
@@ -83,3 +122,5 @@ Links are pinned to the inspected public snapshot. The installed runtime still r
 - [Agent](https://github.com/deepseek-ai/deepseek-harness/blob/ce7073d51254c26cd63b22a60835b8f948deb447/packages/core/agent/README.md) and [LLM](https://github.com/deepseek-ai/deepseek-harness/blob/ce7073d51254c26cd63b22a60835b8f948deb447/packages/llm/llm/README.md): incoming messages, lifecycle, and frozen requests.
 - [Compaction](https://github.com/deepseek-ai/deepseek-harness/blob/ce7073d51254c26cd63b22a60835b8f948deb447/packages/compaction/compaction/README.md): summary replacement and retention of raw logs.
 - [Storage](https://github.com/deepseek-ai/deepseek-harness/blob/ce7073d51254c26cd63b22a60835b8f948deb447/packages/storage/storage/README.md), [Tools](https://github.com/deepseek-ai/deepseek-harness/blob/ce7073d51254c26cd63b22a60835b8f948deb447/packages/core/tools/README.md), and [Session projection](https://github.com/deepseek-ai/deepseek-harness/blob/ce7073d51254c26cd63b22a60835b8f948deb447/packages/session/session-projection/README.md): durable data, tool policy, and incremental session state.
+
+</details>

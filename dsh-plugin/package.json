@@ -1,0 +1,15 @@
+{
+  "name": "@archeon999/dsh-companion-memory",
+  "version": "0.5.0",
+  "description": "Local, opt-in conversation memory for DeepSeek Harness",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=24" },
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["index.js", "lib", "cordis.patch.yml", "locale/*.json", "icon.svg", "README.md"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}

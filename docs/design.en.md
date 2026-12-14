@@ -1,12 +1,14 @@
 # Tiered Memory Design v0.4
 
+> This is the full design. The [DSH plugin](dsh-plugin.en.md) implements a subset for opted-in text chats. See its guide for actual limits, privacy exceptions and deletion scope.
+
 This design limits what the model sees **in each request** while preserving recoverable older records. It specifies behavior to implement; its example settings have not been tested with real users and are not a model of human memory.
 
 The optional [continuity extension](persona-continuity.en.md) addresses cross-day personality, recent state, and details. The base rules still govern episodes and user facts. When enabled, divide the existing 960 hot tokens into 320 for continuity state, 320 for recent details, and 320 for topical facts. Current style state may guide tone across topics; specific events still require relevance and the existing cold-access gate. The total memory allowance does not grow.
 
 ## 1. Separate storage from visibility
 
-The proposed host-managed cold archive keeps the full text of every user and assistant conversational turn, including ordinary greetings, unless the user explicitly deletes it. An accepted memory record is a separate, shorter card derived from and linked to that source. `tier` schedules the card; it does not decide whether the original conversation survives. A bounded recent window and selected cards enter the model request. A first implementation could use SQLite or files plus an index; it does not require a dedicated vector database. This repository contains no running storage implementation.
+The proposed host-managed cold archive keeps the full text of every user and assistant conversational turn, including ordinary greetings, unless the user explicitly deletes it. An accepted memory record is a separate, shorter card derived from and linked to that source. `tier` schedules the card; it does not decide whether the original conversation survives. A bounded recent window and selected cards enter the model request. A first implementation could use SQLite or files plus an index; it does not require a dedicated vector database. The [SQLite implementation](../dsh-plugin/lib/store.js) runs in DSH. Coopanion needs a separate integration.
 
 For existing Coopanion conversations, integration must migrate the available original history into that archive before replacing any session or handoff path. A missing historic source cannot be reconstructed from a summary. Complete retention applies to recorded dialogue, subject to explicit deletion; it is not a promise that every old detail can always be found or interpreted correctly.
 
